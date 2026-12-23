@@ -92,6 +92,7 @@
 </div>
 
 <script>
+const BUILD_TAG = "build-2026-12-23-CRM"; // bump this string whenever the file is updated, so it's easy to confirm which copy is open
 const SHEET_ID = "15avH1F6spy_KK-gw5bI5RFsRM12mUk5QnLeuhVAL77o";
 const SHEET_EDIT_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
 const GVIZ_CALLBACK = "__quizGvizCallback";
@@ -102,12 +103,13 @@ const RESULTS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxaSPvzWxYlpsD
 const QUIZ_TYPES = {
   "Sales": { gid: "1379420378", label: "Sales" },
   "PC": { gid: "1230662837", label: "PC" },
-  "EA": { gid: "1169422113", label: "EA" }
+  "EA": { gid: "1169422113", label: "EA" },
+  "CRM": { gid: "1384963459", label: "CRM" }
 };
 
 const app = document.getElementById("app");
 document.getElementById("sheetLink").innerHTML =
-  `Questions is Google Sheet se aate hain — <a href="${SHEET_EDIT_URL}" target="_blank" rel="noopener">yahan edit karo</a>.`;
+  `Questions is Google Sheet se aate hain — <a href="${SHEET_EDIT_URL}" target="_blank" rel="noopener">yahan edit karo</a>.<br><span style="opacity:.6">${BUILD_TAG}</span>`;
 
 let ALL_QUESTIONS = [];
 let QUIZ = [];
@@ -188,8 +190,16 @@ function loadSheetAndStart(){
       const idxOf = name => cols.findIndex(c => c.toLowerCase() === name.toLowerCase());
 
       const cellVal = (row, i) => {
-        if(i<0 || !row.c[i] || row.c[i].v===null || row.c[i].v===undefined) return "";
-        return String(row.c[i].v).trim();
+        if(i<0 || !row.c[i]) return "";
+        const cell = row.c[i];
+        // Google's gviz endpoint infers one data type per COLUMN. If a column mixes
+        // numbers and text (eg. Option cells that are numeric for some rows, text for
+        // others), rows that don't match the inferred type come back with v:null and
+        // the real value only in the formatted field f. Fall back to f so those rows
+        // aren't silently dropped.
+        if(cell.v !== null && cell.v !== undefined && cell.v !== "") return String(cell.v).trim();
+        if(cell.f !== null && cell.f !== undefined) return String(cell.f).trim();
+        return "";
       };
 
       // Detect which schema this tab uses.
